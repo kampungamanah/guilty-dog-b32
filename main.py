@@ -23,6 +23,7 @@ def validate(data: bytes) -> None:
         raise ValueError("artwork is not a PNG")
     offset = 8
     seen_ihdr = False
+    seen_idat = False
     seen_iend = False
     while offset < len(data):
         if offset + 12 > len(data):
@@ -42,16 +43,25 @@ def validate(data: bytes) -> None:
             width, height = struct.unpack(">II", payload[:8])
             if (width, height) != (1024, 1024):
                 raise ValueError(f"artwork is {width}x{height}, need 1024x1024")
+            bit_depth, color_type, compression, filter_m, interlace = payload[8:13]
+            if bit_depth not in (1, 2, 4, 8, 16) or color_type not in (0, 2, 3, 4, 6):
+                raise ValueError("IHDR bit depth / color type not a PNG value")
+            if compression != 0 or filter_m != 0 or interlace not in (0, 1):
+                raise ValueError("IHDR compression/filter/interlace not a PNG value")
             seen_ihdr = True
         elif kind == b"IHDR":
             raise ValueError("duplicate IHDR")
+        if kind == b"IDAT":
+            if length == 0:
+                raise ValueError("empty IDAT chunk")
+            seen_idat = True
         if kind == b"IEND":
             if length != 0 or end != len(data):
                 raise ValueError("IEND must be empty and last")
             seen_iend = True
         offset = end
-    if not seen_ihdr or not seen_iend:
-        raise ValueError("PNG missing IHDR or IEND")
+    if not seen_ihdr or not seen_idat or not seen_iend:
+        raise ValueError("PNG missing IHDR, IDAT, or IEND")
 
 
 def main() -> int:

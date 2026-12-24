@@ -26,8 +26,10 @@ thumbnail size.
 `main.py` is a pure-standard-library Python 3 program. The artwork
 ships beside it as `artwork.png` (1024x1024, under 1 MiB); the
 program validates the bytes (PNG signature, per-chunk CRCs, a
-first-and-only 13-byte IHDR of exactly 1024x1024, a terminal IEND,
-and the 1 MiB size gate) and writes them deterministically and
+first-and-only 13-byte IHDR of exactly 1024x1024 with sane bit
+depth/color/compression/filter/interlace fields, at least one
+non-empty IDAT, a terminal IEND, and the 1 MiB size gate) and
+writes them deterministically and
 atomically (temp file + rename) to `/output/entry.png`.
 
 ## License
